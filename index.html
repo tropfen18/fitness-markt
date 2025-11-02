@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Fitness Markt – Dein Home Gym Shop</title>
+  <meta name="description" content="Fitness Markt – Geräte & Zubehör für dein Home Gym.">
+  <style>
+    body {margin:0;font-family:Arial,sans-serif;background:#f3f4f6;color:#1e293b;padding:20px;}
+    header{display:flex;justify-content:space-between;align-items:center;max-width:1200px;margin:0 auto 20px;}
+    .logo{background:#0891b2;color:white;width:50px;height:50px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:bold;}
+    h1{margin:0;font-size:1.6rem;}
+    main{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:260px 1fr;gap:20px;}
+    .sidebar{background:white;border-radius:10px;padding:16px;box-shadow:0 4px 12px rgba(0,0,0,0.1);}
+    .products{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;}
+    .card{background:white;border-radius:10px;padding:12px;box-shadow:0 4px 14px rgba(0,0,0,0.1);display:flex;flex-direction:column;justify-content:space-between;}
+    .img{height:160px;border-radius:8px;overflow:hidden;}
+    .img img{width:100%;height:100%;object-fit:cover;}
+    .price-row{display:flex;justify-content:space-between;align-items:center;margin-top:10px;}
+    .add{background:#0891b2;color:white;border:none;padding:8px 10px;border-radius:6px;cursor:pointer;}
+    .cart{position:fixed;right:20px;bottom:20px;width:320px;background:white;border-radius:10px;padding:12px;box-shadow:0 8px 24px rgba(0,0,0,0.2);display:none;}
+    .cart-item{display:flex;gap:10px;align-items:center;margin-bottom:10px;}
+    .cart-thumb{width:56px;height:56px;background:#e2e8f0;border-radius:8px;overflow:hidden;}
+    .cart-thumb img{width:100%;height:100%;object-fit:cover;}
+    .checkout{display:flex;justify-content:space-between;align-items:center;margin-top:10px;}
+    .checkout button{background:#16a34a;color:white;border:none;padding:10px 14px;border-radius:6px;cursor:pointer;}
+    footer{text-align:center;color:#64748b;margin-top:40px;font-size:0.9rem;}
+  </style>
+</head>
+<body>
+  <header>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div class="logo">FM</div>
+      <div><h1>Fitness Markt</h1><div style="color:#64748b;font-size:0.9rem;">Home Gym & Geräte Shop</div></div>
+    </div>
+    <button id="openCart">🛒 Warenkorb (<span id="cartCount">0</span>)</button>
+  </header>
+
+  <main>
+    <aside class="sidebar">
+      <h3>Kategorien</h3>
+      <ul style="list-style:none;padding:0;">
+        <li>Krafttraining</li>
+        <li>Cardio</li>
+      </ul>
+    </aside>
+
+    <section>
+      <div class="products" id="productGrid"></div>
+    </section>
+  </main>
+
+  <div id="cart" class="cart">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong>Warenkorb</strong>
+      <button id="closeCart">✕</button>
+    </div>
+    <div id="cartItems"></div>
+    <div class="checkout">
+      <div>Summe: €<span id="cartTotal">0.00</span></div>
+      <button id="checkoutBtn">Bezahlen</button>
+    </div>
+    <div id="paypal-button-container" style="margin-top:10px;"></div>
+  </div>
+
+  <footer>© 2025 Fitness Markt – Dein Home Gym Shop</footer>
+
+  <script>
+  const PRODUCTS = [
+    {
+      id:1,
+      name:"ATLETICA X-Tron Multigym",
+      price:1899.00,
+      category:"Krafttraining",
+      desc:"All-in-One Home Gym mit Seilzug, Hantelstation und Klimmzugstange.",
+      img:"https://m.media-amazon.com/images/I/71fGJAfD4SL._AC_SL1500_.jpg"
+    },
+    {
+      id:2,
+      name:"Sportstech Rudergerät RSX500",
+      price:259.00,
+      category:"Cardio",
+      desc:"Magnetbremssystem, Bluetooth & Trainingscomputer.",
+      img:"https://m.media-amazon.com/images/I/71K1LzR1iNL._AC_SL1500_.jpg"
+    }
+  ];
+
+  const state = { cart: [] };
+
+  const grid = document.getElementById('productGrid');
+  PRODUCTS.forEach(p=>{
+    const card=document.createElement('div');
+    card.className='card';
+    card.innerHTML=`
+      <div class="img"><img src="${p.img}" alt="${p.name}"></div>
+      <div class="title">${p.name}</div>
+      <div class="desc">${p.desc}</div>
+      <div class="price-row">
+        <div class="price">€${p.price.toFixed(2)}</div>
+        <button class="add" data-id="${p.id}">In den Warenkorb</button>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+
+  const cart=document.getElementById('cart');
+  const cartCount=document.getElementById('cartCount');
+  const cartItems=document.getElementById('cartItems');
+  const cartTotal=document.getElementById('cartTotal');
+
+  document.getElementById('openCart').onclick=()=>cart.style.display='block';
+  document.getElementById('closeCart').onclick=()=>cart.style.display='none';
+
+  document.body.addEventListener('click',e=>{
+    if(e.target.classList.contains('add')){
+      const id=parseInt(e.target.dataset.id);
+      const prod=PRODUCTS.find(p=>p.id===id);
+      const existing=state.cart.find(i=>i.id===id);
+      if(existing) existing.qty++;
+      else state.cart.push({...prod,qty:1});
+      updateCart();
+    }
+  });
+
+  function updateCart(){
+    cartItems.innerHTML='';
+    let total=0;
+    state.cart.forEach(item=>{
+      total+=item.price*item.qty;
+      const row=document.createElement('div');
+      row.className='cart-item';
+      row.innerHTML=`
+        <div class="cart-thumb"><img src="${item.img}" alt=""></div>
+        <div style="flex:1;">
+          <div>${item.name}</div>
+          <div>€${item.price.toFixed(2)} × ${item.qty}</div>
+        </div>
+      `;
+      cartItems.appendChild(row);
+    });
+    cartTotal.textContent=total.toFixed(2);
+    cartCount.textContent=state.cart.length;
+  }
+
+  // Checkout mit PayPal
+  document.getElementById('checkoutBtn').addEventListener('click',()=>{
+    if(typeof paypal==='undefined'){alert('PayPal wird geladen...');return;}
+    document.getElementById('paypal-button-container').innerHTML='';
+    const total=parseFloat(cartTotal.textContent);
+    paypal.Buttons({
+      createOrder:(data,actions)=>actions.order.create({
+        purchase_units:[{amount:{value:total.toFixed(2)}}]
+      }),
+      onApprove:(data,actions)=>actions.order.capture().then(function(details){
+        alert('Zahlung abgeschlossen von ' + details.payer.name.given_name);
+        state.cart=[];
+        updateCart();
+      })
+    }).render('#paypal-button-container');
+  });
+  </script>
+
+  <!-- PayPal SDK – Client-ID einsetzen -->
+  <script src="https://www.paypal.com/sdk/js?client-id=DEIN_CLIENT_ID&currency=EUR"></script>
+</body>
+</html>
